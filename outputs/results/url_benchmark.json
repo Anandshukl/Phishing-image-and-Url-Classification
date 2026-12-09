@@ -1,0 +1,20 @@
+{
+  "model": "url_tfidf_logreg",
+  "train_samples": 633,
+  "test_samples": 107,
+  "train_time_sec": 0.364,
+  "disk_size_mb": 0.242,
+  "accuracy": 0.8972,
+  "precision": 0.8261,
+  "recall": 0.9268,
+  "f1": 0.8736,
+  "f1_macro": 0.8935,
+  "roc_auc": 0.9575,
+  "pr_auc": 0.9137,
+  "confusion_matrix": {
+    "tn": 58,
+    "fp": 8,
+    "fn": 3,
+    "tp": 38
+  }
+}

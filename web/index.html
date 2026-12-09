@@ -1,0 +1,1468 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PhishVision — Multimodal Phishing Detection Platform</title>
+  <style>
+    :root {
+      --bg: #070b14;
+      --bg-elevated: #0e1526;
+      --sidebar: #0b1221;
+      --card: rgba(20, 29, 49, 0.9);
+      --card-solid: #141d31;
+      --card-hover: #1a2640;
+      --border: rgba(148, 163, 184, 0.16);
+      --border-strong: rgba(148, 163, 184, 0.28);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #6366f1;
+      --accent-2: #06b6d4;
+      --accent-soft: rgba(99, 102, 241, 0.16);
+      --green: #10b981;
+      --green-soft: rgba(16, 185, 129, 0.16);
+      --red: #ef4444;
+      --red-soft: rgba(239, 68, 68, 0.16);
+      --amber: #f59e0b;
+      --amber-soft: rgba(245, 158, 11, 0.16);
+      --radius: 15px;
+      --shadow: 0 18px 45px rgba(2, 6, 23, 0.45);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background:
+        radial-gradient(900px 500px at 85% -10%, rgba(99, 102, 241, 0.2), transparent 60%),
+        radial-gradient(700px 450px at 10% 10%, rgba(6, 182, 212, 0.12), transparent 55%),
+        var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.5;
+    }
+
+    /* ---------- AUTH PORTAL (WHEN LOGGED OUT) ---------- */
+    .auth-page {
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 36px 20px 60px;
+    }
+    .auth-top-brand {
+      display: flex; align-items: center; gap: 14px; margin-bottom: 24px;
+    }
+    .brand-icon {
+      width: 44px; height: 44px; border-radius: 12px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      display: inline-flex; align-items: center; justify-content: center;
+      box-shadow: 0 8px 24px rgba(99, 102, 241, 0.35);
+      flex-shrink: 0;
+    }
+    .auth-shell {
+      display: grid;
+      grid-template-columns: 1.08fr 0.92fr;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      overflow: hidden;
+      box-shadow: 0 28px 70px rgba(0, 0, 0, 0.55);
+      backdrop-filter: blur(16px);
+    }
+    @media (max-width: 840px) { .auth-shell { grid-template-columns: 1fr; } }
+    .auth-showcase {
+      padding: 36px 32px;
+      background:
+        radial-gradient(400px 300px at 0% 0%, rgba(99, 102, 241, 0.28), transparent 70%),
+        radial-gradient(350px 260px at 100% 100%, rgba(6, 182, 212, 0.2), transparent 70%),
+        rgba(12, 19, 36, 0.95);
+      border-right: 1px solid var(--border);
+      display: flex; flex-direction: column; justify-content: space-between; gap: 24px;
+    }
+    @media (max-width: 840px) { .auth-showcase { border-right: none; border-bottom: 1px solid var(--border); } }
+    .auth-showcase h2 { font-size: 24px; font-weight: 750; letter-spacing: -0.02em; margin-top: 12px; }
+    .auth-showcase p { color: var(--muted); font-size: 14px; margin-top: 8px; }
+    .feature-list { display: grid; gap: 12px; margin-top: 20px; }
+    .feature-item {
+      display: flex; gap: 12px; align-items: flex-start;
+      padding: 12px 14px; background: rgba(20, 29, 49, 0.65);
+      border: 1px solid var(--border); border-radius: 12px;
+    }
+    .feature-dot {
+      width: 34px; height: 34px; border-radius: 9px;
+      background: var(--accent-soft); color: #a5b4fc;
+      font-size: 11px; font-weight: 800;
+      display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .feature-item strong { display: block; font-size: 13.5px; }
+    .feature-item span { font-size: 12.5px; color: var(--muted); }
+    .auth-metrics {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;
+      padding-top: 14px; border-top: 1px solid var(--border);
+    }
+    .auth-metric strong { display: block; font-size: 17px; color: #c7d2fe; }
+    .auth-metric span { font-size: 11.5px; color: var(--muted); }
+    .auth-form-pane { padding: 36px 32px; display: flex; flex-direction: column; justify-content: center; }
+    .auth-form-pane h3 { font-size: 20px; font-weight: 700; margin-bottom: 4px; }
+    .auth-form-sub { font-size: 13px; color: var(--muted); margin-bottom: 20px; }
+    .auth-tabs {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+      background: var(--bg-elevated); padding: 5px;
+      border-radius: 12px; border: 1px solid var(--border); margin-bottom: 20px;
+    }
+    .auth-tab {
+      background: transparent; border: none; color: var(--muted);
+      padding: 9px; border-radius: 9px; font-weight: 600; font-size: 13.5px; cursor: pointer;
+    }
+    .auth-tab.active { background: var(--accent); color: #fff; box-shadow: 0 4px 14px rgba(99, 102, 241, 0.35); }
+
+    /* ---------- SIDEBAR SHELL (WHEN LOGGED IN) ---------- */
+    .app-shell {
+      display: grid;
+      grid-template-columns: 272px 1fr;
+      min-height: 100vh;
+    }
+    @media (max-width: 960px) {
+      .app-shell { grid-template-columns: 1fr; }
+    }
+
+    .sidebar {
+      background: var(--sidebar);
+      border-right: 1px solid var(--border);
+      padding: 20px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+    }
+    @media (max-width: 960px) {
+      .sidebar { position: static; height: auto; border-right: none; border-bottom: 1px solid var(--border); }
+    }
+
+    .sidebar-brand {
+      display: flex; align-items: center; gap: 11px;
+      padding: 4px 6px 14px;
+      border-bottom: 1px solid var(--border);
+    }
+    .sidebar-brand h1 { font-size: 17px; font-weight: 750; letter-spacing: -0.02em; }
+    .sidebar-brand span { display: block; font-size: 11px; color: var(--muted); }
+
+    /* Logged-in User Card inside Sidebar */
+    .side-user-card {
+      background: linear-gradient(135deg, rgba(30, 41, 59, 0.8), rgba(20, 29, 49, 0.95));
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .side-user-top { display: flex; align-items: center; gap: 10px; }
+    .avatar-circle {
+      width: 36px; height: 36px; border-radius: 10px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #fff; font-weight: 800; font-size: 14px;
+      display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+      text-transform: uppercase;
+    }
+    .side-user-info { min-width: 0; flex: 1; }
+    .side-user-info strong { display: block; font-size: 13.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .side-user-info span { font-size: 11px; color: var(--muted); }
+
+    /* Vertical Nav Tabs in Sidebar */
+    .side-nav { display: flex; flex-direction: column; gap: 6px; flex: 1; }
+    @media (max-width: 960px) {
+      .side-nav { flex-direction: row; flex-wrap: wrap; }
+    }
+    .nav-label {
+      font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em;
+      color: var(--muted); padding: 0 8px 4px;
+    }
+    @media (max-width: 960px) { .nav-label { display: none; } }
+
+    .tab-btn {
+      width: 100%;
+      display: flex; align-items: center; gap: 10px;
+      background: transparent; color: var(--muted);
+      border: 1px solid transparent;
+      padding: 10px 12px; border-radius: 11px;
+      font-size: 13.5px; font-weight: 600; cursor: pointer; text-align: left;
+      transition: all 0.14s ease;
+    }
+    @media (max-width: 960px) { .tab-btn { width: auto; } }
+    .tab-btn:hover { background: rgba(255, 255, 255, 0.04); color: var(--text); }
+    .tab-btn.active {
+      background: linear-gradient(135deg, rgba(99, 102, 241, 0.24), rgba(6, 182, 212, 0.14));
+      color: #fff;
+      border-color: rgba(99, 102, 241, 0.45);
+      box-shadow: inset 3px 0 0 var(--accent);
+    }
+    .tab-icon { width: 18px; height: 18px; flex-shrink: 0; opacity: 0.9; }
+
+    .side-stats {
+      border-top: 1px solid var(--border);
+      padding-top: 14px;
+      display: grid; gap: 8px;
+      font-size: 12px; color: var(--muted);
+    }
+    .side-stat-row { display: flex; justify-content: space-between; align-items: center; }
+    .side-stat-row strong { color: var(--text); }
+
+    /* ---------- MAIN WORKSPACE ---------- */
+    .main-area {
+      padding: 24px 28px 60px;
+      min-width: 0;
+    }
+    @media (max-width: 700px) { .main-area { padding: 16px 14px 48px; } }
+
+    .page-header {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
+      margin-bottom: 20px; padding-bottom: 16px; border-bottom: 1px solid var(--border);
+    }
+    .page-header h2 { font-size: 21px; font-weight: 750; letter-spacing: -0.02em; }
+    .page-header p { font-size: 13.5px; color: var(--muted); margin-top: 2px; }
+    .header-pills { display: flex; gap: 8px; flex-wrap: wrap; }
+    .pill {
+      background: var(--bg-elevated); border: 1px solid var(--border);
+      border-radius: 10px; padding: 6px 11px; font-size: 11.5px; color: var(--muted);
+    }
+    .pill strong { color: var(--text); margin-left: 4px; }
+
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    /* Dual Simultaneous Scanner Grid */
+    .dual-scanner-grid {
+      display: grid;
+      grid-template-columns: 1.08fr 0.92fr;
+      gap: 20px;
+      align-items: start;
+    }
+    @media (max-width: 1180px) {
+      .dual-scanner-grid { grid-template-columns: 1fr; }
+    }
+
+    .grid-2 { display: grid; grid-template-columns: 1.05fr 0.95fr; gap: 20px; }
+    @media (max-width: 900px) { .grid-2 { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: 0 10px 30px rgba(2, 6, 23, 0.25);
+      backdrop-filter: blur(10px);
+    }
+    .card-head {
+      display: flex; justify-content: space-between; align-items: flex-start; gap: 10px;
+      margin-bottom: 14px;
+    }
+    .card-title { font-size: 16px; font-weight: 700; margin-bottom: 3px; }
+    .card-sub { font-size: 12.5px; color: var(--muted); }
+
+    /* Form Controls */
+    .field { margin-bottom: 13px; }
+    .field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 5px; font-weight: 600; }
+    .pw-wrap { position: relative; }
+    .pw-toggle {
+      position: absolute; right: 10px; top: 50%; transform: translateY(-50%);
+      background: transparent; border: none; color: var(--muted); font-size: 12px;
+      font-weight: 600; cursor: pointer; padding: 4px 6px;
+    }
+    input[type="text"], input[type="password"], input[type="email"], select {
+      width: 100%;
+      background: var(--bg-elevated);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 13.5px;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    input:focus, select:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.18);
+    }
+
+    .error-msg {
+      margin-top: 10px; padding: 10px 12px; border-radius: 10px;
+      background: var(--red-soft); border: 1px solid rgba(239, 68, 68, 0.3);
+      color: #fca5a5; font-size: 13px; display: none;
+    }
+
+    /* Buttons */
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), #4f46e5);
+      color: #fff; border: none; border-radius: 10px;
+      padding: 10px 16px; font-size: 13.5px; font-weight: 700; cursor: pointer;
+    }
+    .btn-primary:hover { opacity: 0.94; }
+    .btn-primary:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-cyan {
+      background: linear-gradient(135deg, #0891b2, var(--accent));
+      color: #fff; border: none; border-radius: 10px;
+      padding: 10px 16px; font-size: 13.5px; font-weight: 700; cursor: pointer;
+    }
+    .btn-cyan:hover { opacity: 0.94; }
+    .btn-cyan:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-ghost {
+      background: var(--bg-elevated); color: var(--text);
+      border: 1px solid var(--border); border-radius: 9px;
+      padding: 6px 11px; font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .btn-ghost:hover { border-color: var(--accent); }
+    .btn-danger {
+      background: var(--red-soft); color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.35); border-radius: 9px;
+      padding: 6px 10px; font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+
+    /* Dropzone & Samples */
+    .dropzone {
+      border: 2px dashed rgba(99, 102, 241, 0.45);
+      border-radius: 12px; padding: 16px; text-align: center; cursor: pointer;
+      background: rgba(11, 17, 32, 0.65); transition: all 0.15s ease;
+    }
+    .dropzone:hover, .dropzone.dragover {
+      border-color: var(--accent-2); background: rgba(6, 182, 212, 0.08);
+    }
+    .dropzone p { font-size: 13.5px; font-weight: 650; }
+    .dropzone span { font-size: 11.5px; color: var(--muted); }
+
+    .samples-header {
+      display: flex; justify-content: space-between;
+      margin: 14px 0 8px; font-size: 12.5px; font-weight: 600; color: var(--muted);
+    }
+    .samples-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    @media (max-width: 600px) { .samples-grid { grid-template-columns: repeat(2, 1fr); } }
+    .sample-item {
+      border: 2px solid var(--border); border-radius: 10px; overflow: hidden;
+      cursor: pointer; background: var(--bg-elevated); transition: transform 0.12s ease, border-color 0.12s ease;
+    }
+    .sample-item:hover { transform: translateY(-2px); border-color: var(--accent); }
+    .sample-item.selected { border-color: var(--accent-2); box-shadow: 0 0 0 2px rgba(6, 182, 212, 0.35); }
+    .sample-item img { width: 100%; height: 60px; object-fit: cover; display: block; }
+    .sample-tag { padding: 4px 6px; font-size: 10.5px; font-weight: 600; display: flex; justify-content: space-between; gap: 4px; }
+
+    .controls-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 14px 0 10px; }
+    .controls-row select { flex: 1; min-width: 190px; }
+
+    .preview-box {
+      background: var(--bg-elevated); border: 1px solid var(--border);
+      border-radius: 11px; padding: 10px; margin-bottom: 12px; text-align: center;
+    }
+    .preview-box img { max-width: 100%; max-height: 165px; border-radius: 8px; object-fit: contain; }
+    .preview-caption { font-size: 12px; color: var(--muted); margin-top: 5px; word-break: break-word; }
+
+    /* URL Chips & Signals */
+    .url-samples-list { display: grid; gap: 7px; margin-bottom: 14px; }
+    .url-chip {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      padding: 8px 11px; background: var(--bg-elevated);
+      border: 1px solid var(--border); border-radius: 10px;
+      cursor: pointer; text-align: left; color: var(--text); font-size: 12.5px;
+      transition: border-color 0.12s ease;
+    }
+    .url-chip:hover { border-color: var(--accent-2); }
+    .url-chip-text {
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 12px;
+    }
+    .signals-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 10px; }
+    @media (max-width: 560px) { .signals-grid { grid-template-columns: 1fr; } }
+    .signal-box {
+      padding: 8px 10px; border-radius: 10px; background: rgba(11, 17, 32, 0.75);
+      border: 1px solid var(--border); font-size: 11.5px;
+    }
+    .signal-box .sig-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 2px; color: var(--muted); }
+    .signal-box strong { color: var(--text); font-size: 12px; word-break: break-all; }
+
+    .badge {
+      display: inline-block; padding: 2px 8px; border-radius: 999px;
+      font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em;
+    }
+    .badge-phish, .badge-danger { background: var(--red-soft); color: #fca5a5; }
+    .badge-legit, .badge-safe { background: var(--green-soft); color: #6ee7b7; }
+    .badge-tl { background: var(--accent-soft); color: #c7d2fe; }
+    .badge-scratch, .badge-warn { background: var(--amber-soft); color: #fcd34d; }
+    .badge-url { background: rgba(6, 182, 212, 0.16); color: #67e8f9; }
+
+    .result-card {
+      background: var(--bg-elevated); border: 1px solid var(--border);
+      border-radius: 12px; padding: 13px; margin-bottom: 10px;
+    }
+    .result-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
+    .prob-bar-bg { height: 9px; background: #1e293b; border-radius: 999px; overflow: hidden; margin: 7px 0; }
+    .prob-bar-fill { height: 100%; border-radius: 999px; transition: width 0.25s ease; }
+    .stats-mini { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--muted); }
+    .stats-mini strong { color: var(--text); }
+
+    /* Tables & Filters */
+    .filter-bar { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; align-items: center; }
+    .filter-bar input[type="text"] { flex: 2; min-width: 200px; }
+    .filter-bar select { flex: 1; min-width: 135px; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 10px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+    th { color: var(--muted); font-weight: 600; font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.04em; }
+    tr:hover td { background: rgba(255, 255, 255, 0.025); }
+    .highlight-row td { background: rgba(99, 102, 241, 0.09); }
+    .thumb-sm {
+      width: 68px; height: 44px; object-fit: cover; border-radius: 7px;
+      border: 1px solid var(--border); cursor: pointer;
+    }
+
+    /* KPI, Plots & Explainer */
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 20px; }
+    @media (max-width: 850px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    .kpi { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; }
+    .kpi-label { font-size: 11.5px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-size: 24px; font-weight: 800; margin: 4px 0; }
+    .kpi-note { font-size: 12px; color: #a5b4fc; }
+    .plots-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px; margin-top: 20px; }
+    @media (max-width: 850px) { .plots-grid { grid-template-columns: 1fr; } }
+    .plot-card img { width: 100%; border-radius: 10px; background: #fff; margin-top: 10px; }
+    .steps-flow { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 20px; }
+    @media (max-width: 900px) { .steps-flow { grid-template-columns: repeat(2, 1fr); } }
+    .step-box { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; }
+    .step-num {
+      width: 28px; height: 28px; border-radius: 8px; background: var(--accent-soft); color: #a5b4fc;
+      font-weight: 800; font-size: 13px; display: inline-flex; align-items: center; justify-content: center; margin-bottom: 10px;
+    }
+    .step-box h3 { font-size: 15px; margin-bottom: 6px; }
+    .step-box p { font-size: 13px; color: var(--muted); }
+    .glossary-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+    @media (max-width: 850px) { .glossary-grid { grid-template-columns: 1fr; } }
+    .glossary-item { background: var(--bg-elevated); border: 1px solid var(--border); border-radius: 12px; padding: 14px; }
+    .glossary-item h4 { font-size: 14px; color: #c7d2fe; margin-bottom: 4px; }
+    .glossary-item p { font-size: 13px; color: var(--muted); }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(2, 6, 23, 0.8); backdrop-filter: blur(4px);
+      display: none; align-items: center; justify-content: center; padding: 20px; z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--card-solid); border: 1px solid var(--border-strong); border-radius: var(--radius);
+      max-width: 780px; width: 100%; max-height: 90vh; overflow-y: auto; padding: 22px; box-shadow: var(--shadow);
+    }
+    .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+    .modal-img { width: 100%; max-height: 360px; object-fit: contain; border-radius: 10px; background: var(--bg-elevated); margin-bottom: 14px; }
+  </style>
+</head>
+<body>
+  <!-- AUTH PORTAL (SHOWN WHEN LOGGED OUT) -->
+  <section id="authSection" class="auth-page" style="display:none;">
+    <div class="auth-top-brand">
+      <div class="brand-icon" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+          <path d="m9 12 2 2 4-4"/>
+        </svg>
+      </div>
+      <div>
+        <h1 style="font-size:21px; font-weight:750;">PhishVision</h1>
+        <span style="font-size:13px; color:var(--muted);">Multimodal Phishing Website Detection Platform</span>
+      </div>
+    </div>
+
+    <div class="auth-shell">
+      <div class="auth-showcase">
+        <div>
+          <span class="badge badge-url">Dual-Engine Threat Intelligence</span>
+          <h2>Detect Phishing by Screenshot &amp; URL</h2>
+          <p>
+            Sign in to classify suspicious webpages using fine-tuned Transfer Learning CNNs, analyze URL lexical patterns
+            in milliseconds, and manage every scan in SQLite.
+          </p>
+
+          <div class="feature-list">
+            <div class="feature-item">
+              <div class="feature-dot">CNN</div>
+              <div>
+                <strong>Visual Screenshot Classifier</strong>
+                <span>Compare MobileNetV2, ResNet-18, and ScratchCNN side-by-side on webpage captures.</span>
+              </div>
+            </div>
+            <div class="feature-item">
+              <div class="feature-dot">URL</div>
+              <div>
+                <strong>URL Phishing &amp; Lexical Analyzer</strong>
+                <span>Inspects character n-grams, IP hosts, suspicious TLDs, subdomains, and keyword lures.</span>
+              </div>
+            </div>
+            <div class="feature-item">
+              <div class="feature-dot">DB</div>
+              <div>
+                <strong>User Accounts &amp; Scan Vault</strong>
+                <span>Every screenshot upload and URL check is stored with confidence, latency, and analyst notes.</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="auth-metrics">
+          <div class="auth-metric"><strong>82.17%</strong><span>MobileNetV2 Acc</span></div>
+          <div class="auth-metric"><strong>89.72%</strong><span>URL Model Acc</span></div>
+          <div class="auth-metric"><strong>0.9575</strong><span>URL ROC-AUC</span></div>
+        </div>
+      </div>
+
+      <div class="auth-form-pane">
+        <h3 id="authHeading">Welcome back</h3>
+        <p class="auth-form-sub" id="authSub">Sign in to open your workspace.</p>
+
+        <div class="auth-tabs">
+          <button type="button" class="auth-tab active" id="authModeLogin">Sign In</button>
+          <button type="button" class="auth-tab" id="authModeRegister">Create Account</button>
+        </div>
+
+        <form id="authForm">
+          <div class="field">
+            <label for="authUsername">Username</label>
+            <input type="text" id="authUsername" placeholder="Enter your username" autocomplete="username" required />
+          </div>
+          <div class="field" id="emailField" style="display:none;">
+            <label for="authEmail">Email Address (optional)</label>
+            <input type="email" id="authEmail" placeholder="you@domain.com" autocomplete="email" />
+          </div>
+          <div class="field">
+            <label for="authPassword">Password</label>
+            <div class="pw-wrap">
+              <input type="password" id="authPassword" placeholder="Enter your password" autocomplete="current-password" required />
+              <button type="button" class="pw-toggle" id="pwToggle">Show</button>
+            </div>
+          </div>
+          <button type="submit" class="btn-primary" style="width:100%; margin-top:4px;" id="authSubmitBtn">Sign In</button>
+          <div class="error-msg" id="authError"></div>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <!-- MAIN SIDEBAR WORKSPACE (SHOWN WHEN LOGGED IN) -->
+  <div id="appSection" class="app-shell" style="display:none;">
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <div class="brand-icon" style="width:38px; height:38px; border-radius:10px;" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            <path d="m9 12 2 2 4-4"/>
+          </svg>
+        </div>
+        <div>
+          <h1>PhishVision</h1>
+          <span>ML Phishing Detection</span>
+        </div>
+      </div>
+
+      <!-- Logged-in User Card in Sidebar -->
+      <div class="side-user-card">
+        <div class="side-user-top">
+          <div class="avatar-circle" id="userAvatar">U</div>
+          <div class="side-user-info">
+            <strong id="userLabel">User</strong>
+            <span id="userEmailLabel">Signed in</span>
+          </div>
+          <span class="badge badge-tl" id="roleBadge">role</span>
+        </div>
+        <button class="btn-ghost" id="logoutBtn" style="width:100%;">Sign Out</button>
+      </div>
+
+      <!-- Left Sidebar Navigation Tabs -->
+      <div class="side-nav">
+        <div class="nav-label">Workspace</div>
+        <button class="tab-btn active" data-tab="scanner">
+          <svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <span>Threat Scanner</span>
+        </button>
+        <button class="tab-btn" data-tab="history">
+          <svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg>
+          <span>Scan History &amp; Vault</span>
+        </button>
+        <button class="tab-btn" data-tab="benchmark">
+          <svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+          <span>Benchmarks &amp; Plots</span>
+        </button>
+        <button class="tab-btn" data-tab="explainer">
+          <svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg>
+          <span>How It Works</span>
+        </button>
+        <button class="tab-btn" data-tab="users" id="usersTabBtn" style="display:none;">
+          <svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          <span>User Management</span>
+        </button>
+      </div>
+
+      <div class="side-stats" id="sideStats">
+        <div class="side-stat-row"><span>Dataset</span><strong>856 images</strong></div>
+        <div class="side-stat-row"><span>Best Vision</span><strong>MobileNetV2</strong></div>
+        <div class="side-stat-row"><span>URL Model</span><strong>Loading...</strong></div>
+      </div>
+    </aside>
+
+    <main class="main-area">
+      <div class="page-header">
+        <div>
+          <h2 id="pageTitle">Threat Scanner — Screenshot &amp; URL Detection</h2>
+          <p id="pageSub">Both screenshot CNN classification and URL phishing analysis are ready below without switching modes.</p>
+        </div>
+        <div class="header-pills" id="heroMeta"></div>
+      </div>
+
+      <!-- TAB 1: BOTH SCREENSHOT & URL SCANNERS VISIBLE SIMULTANEOUSLY -->
+      <section id="tab-scanner" class="tab-panel active">
+        <div class="dual-scanner-grid">
+          <!-- LEFT COLUMN: SCREENSHOT SCANNER (CNN) -->
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <div class="card-title">Screenshot Detection (CNN)</div>
+                <div class="card-sub">Upload a webpage capture or pick a held-out test sample.</div>
+              </div>
+              <span class="badge badge-tl">Vision</span>
+            </div>
+
+            <div class="dropzone" id="dropzone">
+              <input type="file" id="fileInput" accept="image/*" hidden />
+              <p>Click to upload a screenshot, or drag &amp; drop here</p>
+              <span>PNG, JPG, WEBP — saved automatically under your account</span>
+            </div>
+
+            <div class="samples-header">
+              <span>Test Screenshots (4 Phishing + 4 Legitimate):</span>
+            </div>
+            <div class="samples-grid" id="samplesGrid"></div>
+
+            <div class="controls-row">
+              <select id="modelSelect">
+                <option value="all">Compare All 3 CNN Models</option>
+                <option value="mobilenet_v2">MobileNetV2 (Transfer Learning — Best)</option>
+                <option value="resnet18">ResNet-18 (Transfer Learning)</option>
+                <option value="scratch_cnn">ScratchCNN (From Scratch)</option>
+              </select>
+              <button class="btn-primary" id="analyzeBtn" disabled>Analyze Screenshot</button>
+            </div>
+
+            <div class="field" style="margin-bottom:12px;">
+              <input type="text" id="scanNote" placeholder="Optional screenshot note or source URL..." />
+            </div>
+
+            <div class="preview-box">
+              <img id="previewImg" alt="Selected screenshot preview" style="display:none;" />
+              <div class="preview-caption" id="previewCaption">Select a sample or upload an image to scan.</div>
+            </div>
+
+            <div id="predictionOutput"></div>
+          </div>
+
+          <!-- RIGHT COLUMN: URL SCANNER (ML + LEXICAL) -->
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <div class="card-title">URL Detection (ML + Lexical)</div>
+                <div class="card-sub">Paste any website URL or click a test URL to scan in ~3 ms.</div>
+              </div>
+              <span class="badge badge-url">URL</span>
+            </div>
+
+            <form id="urlScanForm">
+              <div class="field">
+                <label for="urlInput">Target Website URL</label>
+                <input type="text" id="urlInput" placeholder="https://mariner.okta-ssl.com or https://github.com" required />
+              </div>
+              <div class="field">
+                <label for="urlNote">Investigation Note (optional)</label>
+                <input type="text" id="urlNote" placeholder="e.g. suspicious login link from email" />
+              </div>
+              <button type="submit" class="btn-cyan" id="analyzeUrlBtn" style="width:100%;">Analyze URL &amp; Save</button>
+            </form>
+
+            <div class="samples-header" style="margin-top:16px;">
+              <span>Held-Out Test URLs (Click to scan immediately):</span>
+            </div>
+            <div class="url-samples-list" id="urlSamplesList"></div>
+
+            <div id="urlPredictionOutput">
+              <div class="preview-box">
+                <div class="preview-caption">Enter a URL or click any test URL above to see ML score &amp; lexical signals.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: SCAN HISTORY & VAULT -->
+      <section id="tab-history" class="tab-panel">
+        <div class="card">
+          <div class="card-title">Stored Threat Scans (Screenshots &amp; URLs)</div>
+          <div class="card-sub">Inspect every saved screenshot and URL scan stored in SQLite (`data/phishvision.db`).</div>
+
+          <div class="filter-bar">
+            <input type="text" id="historySearch" placeholder="Search filename, URL, note, or username..." />
+            <select id="historyTypeFilter">
+              <option value="all">All Scan Types</option>
+              <option value="screenshot">Screenshots Only</option>
+              <option value="url">URLs Only</option>
+            </select>
+            <select id="historyPredFilter">
+              <option value="all">All Verdicts</option>
+              <option value="phishing">Phishing Only</option>
+              <option value="legitimate">Legitimate Only</option>
+            </select>
+            <select id="historyScope" style="display:none;">
+              <option value="all">All Users' Scans (Admin)</option>
+              <option value="mine">My Scans Only</option>
+            </select>
+            <button class="btn-ghost" id="refreshHistoryBtn">Refresh</button>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Preview</th>
+                  <th>ID</th>
+                  <th>Type</th>
+                  <th>User</th>
+                  <th>Target / Note</th>
+                  <th>Verdict</th>
+                  <th>Phish Prob</th>
+                  <th>Latency</th>
+                  <th>Timestamp</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="historyTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: BENCHMARK & PLOTS -->
+      <section id="tab-benchmark" class="tab-panel">
+        <div class="kpi-grid" id="kpiGrid"></div>
+
+        <div class="card" style="margin-bottom:20px;">
+          <div class="card-title">Vision Model Comparison (Held-Out Test Set: 129 Screenshots)</div>
+          <div class="card-sub">Evaluates classification quality alongside training time, disk size, and CPU latency.</div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Model</th>
+                  <th>Paradigm</th>
+                  <th>Accuracy</th>
+                  <th>Precision</th>
+                  <th>Recall</th>
+                  <th>F1 (Phish)</th>
+                  <th>ROC-AUC</th>
+                  <th>PR-AUC</th>
+                  <th>Train Time</th>
+                  <th>Disk Size</th>
+                  <th>Latency</th>
+                  <th>Throughput</th>
+                </tr>
+              </thead>
+              <tbody id="benchmarkTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card" id="urlBenchmarkCard" style="margin-bottom:20px; display:none;">
+          <div class="card-title">URL Phishing Classifier Benchmark (Held-Out Test Set)</div>
+          <div class="card-sub">Trained on labelled URLs from the same dataset using Character N-Gram TF-IDF + 16 Lexical Features.</div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Model</th>
+                  <th>Train / Test URLs</th>
+                  <th>Accuracy</th>
+                  <th>Precision</th>
+                  <th>Recall</th>
+                  <th>F1 (Phish)</th>
+                  <th>ROC-AUC</th>
+                  <th>PR-AUC</th>
+                  <th>Train Time</th>
+                  <th>Disk Size</th>
+                </tr>
+              </thead>
+              <tbody id="urlBenchmarkBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="plots-grid" id="plotsGrid"></div>
+      </section>
+
+      <!-- TAB 4: HOW IT WORKS -->
+      <section id="tab-explainer" class="tab-panel">
+        <div class="steps-flow">
+          <div class="step-box">
+            <div class="step-num">1</div>
+            <h3>Public Dataset</h3>
+            <p>Uses <code>shresthsamyak/phishing-website-screenshots</code>, deduplicated by hash into <strong>856 screenshots</strong> (450 legit / 406 phish) and labelled URLs.</p>
+          </div>
+          <div class="step-box">
+            <div class="step-num">2</div>
+            <h3>Vision Fine-Tuning</h3>
+            <p><strong>MobileNetV2</strong> &amp; <strong>ResNet-18</strong> warm up their new classification head (2 epochs frozen), then fine-tune all layers vs. <strong>ScratchCNN</strong>.</p>
+          </div>
+          <div class="step-box">
+            <div class="step-num">3</div>
+            <h3>URL ML + Lexical Engine</h3>
+            <p>Combines <code>char_wb</code> TF-IDF n-grams with 16 lexical features (HTTPS, IP host, TLDs, subdomains, lure keywords) in Logistic Regression.</p>
+          </div>
+          <div class="step-box">
+            <div class="step-num">4</div>
+            <h3>SQLite Auth &amp; Audit</h3>
+            <p>PBKDF2-SHA256 user accounts, session cookies, and full screenshot + URL scan logs persisted in <code>data/phishvision.db</code>.</p>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">Key Project Takeaways</div>
+          <div class="card-sub">Summary for architecture explanation &amp; viva</div>
+          <div class="glossary-grid">
+            <div class="glossary-item">
+              <h4>Best Vision Model: MobileNetV2</h4>
+              <p>82.17% Accuracy, 0.8034 F1, 0.9072 ROC-AUC, 8.73 MB checkpoint, and fastest CPU inference (~47–61 ms).</p>
+            </div>
+            <div class="glossary-item">
+              <h4>Why Keep ScratchCNN &amp; ResNet-18?</h4>
+              <p>ScratchCNN proves transfer learning adds +6.56% phishing recall; ResNet-18 proves larger models don't automatically beat MobileNetV2 on CPU.</p>
+            </div>
+            <div class="glossary-item">
+              <h4>Why Combine URL + Screenshot?</h4>
+              <p>URL analysis catches phishing links in ~3 ms (89.72% accuracy, 0.9575 ROC-AUC) while CNNs inspect rendered brand impersonation.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 5: USER MANAGEMENT (ADMIN ONLY) -->
+      <section id="tab-users" class="tab-panel">
+        <div class="grid-2" style="grid-template-columns: 1.35fr 0.65fr;">
+          <div class="card">
+            <div class="card-title">Registered Users</div>
+            <div class="card-sub">Manage roles, review scan counts, or inspect any user's stored screenshots and URLs.</div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>Username</th>
+                    <th>Email</th>
+                    <th>Role</th>
+                    <th>Scans</th>
+                    <th>Phish Found</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="usersTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">Add New User</div>
+            <div class="card-sub">Create an analyst or admin account.</div>
+            <form id="createUserForm">
+              <div class="field"><label>Username</label><input type="text" id="newUsername" required placeholder="e.g. analyst1" /></div>
+              <div class="field"><label>Email</label><input type="email" id="newEmail" placeholder="analyst1@example.com" /></div>
+              <div class="field"><label>Password</label><input type="password" id="newPassword" required placeholder="Min 4 characters" /></div>
+              <div class="field">
+                <label>Role</label>
+                <select id="newRole">
+                  <option value="analyst">Analyst</option>
+                  <option value="admin">Admin</option>
+                </select>
+              </div>
+              <button type="submit" class="btn-primary" style="width:100%;">Create User</button>
+              <div class="error-msg" id="createUserError"></div>
+            </form>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- INSPECT MODAL -->
+  <div class="modal-backdrop" id="scanModal">
+    <div class="modal">
+      <div class="modal-header">
+        <strong id="modalTitle">Scan Details</strong>
+        <button class="btn-ghost" id="closeModalBtn">Close</button>
+      </div>
+      <img id="modalImg" class="modal-img" alt="Scanned screenshot" style="display:none;" />
+      <div id="modalMeta" style="font-size:13px; color:var(--muted); margin-bottom:12px;"></div>
+      <div id="modalResults"></div>
+    </div>
+  </div>
+
+  <script>
+    const TAB_HEADERS = {
+      scanner: ["Threat Scanner — Screenshot & URL Detection", "Both screenshot CNN classification and URL phishing analysis are ready side-by-side."],
+      history: ["Scan History & Vault", "Review, filter, inspect, or delete stored screenshot and URL scans in SQLite."],
+      benchmark: ["Benchmarks & Evaluation Plots", "Compare classification metrics, training time, model size, and inference latency."],
+      explainer: ["How It Works", "End-to-end architecture overview for dataset, Transfer Learning, URL ML, and SQLite vault."],
+      users: ["User Management", "Administer user accounts, roles, and per-user scan audit history."],
+    };
+
+    const state = {
+      user: null,
+      authMode: "login",
+      overview: null,
+      samples: [],
+      urlSamples: [],
+      scans: [],
+      filterUserId: null,
+      selectedSampleId: null,
+      uploadedBase64: null,
+      uploadedName: null,
+    };
+
+    // ---------- Auth ----------
+    const authModeLogin = document.getElementById("authModeLogin");
+    const authModeRegister = document.getElementById("authModeRegister");
+    const emailField = document.getElementById("emailField");
+    const authSubmitBtn = document.getElementById("authSubmitBtn");
+    const authError = document.getElementById("authError");
+    const authPassword = document.getElementById("authPassword");
+
+    function setAuthMode(mode) {
+      state.authMode = mode;
+      authModeLogin.classList.toggle("active", mode === "login");
+      authModeRegister.classList.toggle("active", mode === "register");
+      emailField.style.display = mode === "register" ? "block" : "none";
+      document.getElementById("authHeading").textContent = mode === "login" ? "Welcome back" : "Create your account";
+      document.getElementById("authSub").textContent = mode === "login"
+        ? "Sign in to open your workspace."
+        : "Register an analyst account to scan screenshots and URLs.";
+      authSubmitBtn.textContent = mode === "login" ? "Sign In" : "Create Account";
+      authError.style.display = "none";
+    }
+    authModeLogin.addEventListener("click", () => setAuthMode("login"));
+    authModeRegister.addEventListener("click", () => setAuthMode("register"));
+
+    document.getElementById("pwToggle").addEventListener("click", (e) => {
+      const hidden = authPassword.type === "password";
+      authPassword.type = hidden ? "text" : "password";
+      e.target.textContent = hidden ? "Hide" : "Show";
+    });
+
+    document.getElementById("authForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      authError.style.display = "none";
+      const endpoint = state.authMode === "login" ? "/api/auth/login" : "/api/auth/register";
+      const res = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          username: document.getElementById("authUsername").value.trim(),
+          password: authPassword.value,
+          email: document.getElementById("authEmail").value.trim(),
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        authError.textContent = data.error || "Authentication failed.";
+        authError.style.display = "block";
+        return;
+      }
+      state.user = data.user;
+      await enterApp();
+    });
+
+    document.getElementById("logoutBtn").addEventListener("click", async () => {
+      await fetch("/api/auth/logout", { method: "POST" });
+      state.user = null;
+      document.getElementById("appSection").style.display = "none";
+      document.getElementById("authSection").style.display = "block";
+    });
+
+    // ---------- Sidebar Navigation ----------
+    function switchTab(tabName) {
+      document.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b.dataset.tab === tabName));
+      document.querySelectorAll(".tab-panel").forEach((p) => p.classList.toggle("active", p.id === "tab-" + tabName));
+      const [title, sub] = TAB_HEADERS[tabName] || ["PhishVision", ""];
+      document.getElementById("pageTitle").textContent = title;
+      document.getElementById("pageSub").textContent = sub;
+      if (tabName === "history") loadScans();
+      if (tabName === "users" && state.user?.role === "admin") loadUsers();
+    }
+    document.querySelectorAll(".tab-btn").forEach((btn) => btn.addEventListener("click", () => switchTab(btn.dataset.tab)));
+
+    // ---------- Boot ----------
+    async function boot() {
+      const [meRes, ovRes] = await Promise.all([fetch("/api/auth/me"), fetch("/api/overview")]);
+      const meData = await meRes.json();
+      state.overview = await ovRes.json();
+      renderHeader();
+      renderBenchmark();
+
+      if (meData.user) {
+        state.user = meData.user;
+        await enterApp();
+      } else {
+        document.getElementById("authSection").style.display = "block";
+      }
+    }
+
+    async function enterApp() {
+      document.getElementById("authSection").style.display = "none";
+      document.getElementById("appSection").style.display = "grid";
+
+      document.getElementById("userLabel").textContent = state.user.username;
+      document.getElementById("userEmailLabel").textContent = state.user.email || "Authenticated session";
+      document.getElementById("userAvatar").textContent = (state.user.username || "U").slice(0, 2);
+      document.getElementById("roleBadge").textContent = state.user.role;
+
+      const isAdmin = state.user.role === "admin";
+      document.getElementById("usersTabBtn").style.display = isAdmin ? "flex" : "none";
+      document.getElementById("historyScope").style.display = isAdmin ? "block" : "none";
+      if (isAdmin) document.getElementById("historyScope").value = "all";
+
+      const sampData = await (await fetch("/api/samples")).json();
+      state.samples = sampData.samples || [];
+      state.urlSamples = sampData.url_samples || [];
+      renderSamples();
+      renderUrlSamples();
+      if (state.samples.length > 0 && state.selectedSampleId === null && !state.uploadedBase64) {
+        selectSample(state.samples[0].id);
+      }
+      await loadScans();
+      if (isAdmin) await loadUsers();
+    }
+
+    function renderHeader() {
+      const ds = state.overview.dataset;
+      const results = (state.overview.benchmark && state.overview.benchmark.results) || [];
+      const best = [...results].sort((a, b) => b.f1 - a.f1)[0];
+      const urlAcc = state.overview.url_benchmark?.accuracy;
+
+      document.getElementById("heroMeta").innerHTML = `
+        <div class="pill">Dataset:<strong>${ds.total_images || 0} images</strong></div>
+        <div class="pill">Best CNN:<strong>${best ? best.model + " (" + (best.accuracy * 100).toFixed(1) + "%)" : "N/A"}</strong></div>
+        <div class="pill">URL ML:<strong>${urlAcc ? (urlAcc * 100).toFixed(1) + "%" : "Ready"}</strong></div>
+      `;
+
+      document.getElementById("sideStats").innerHTML = `
+        <div class="side-stat-row"><span>Dataset</span><strong>${ds.total_images || 0} screenshots</strong></div>
+        <div class="side-stat-row"><span>Best Vision</span><strong>${best ? best.model : "N/A"}</strong></div>
+        <div class="side-stat-row"><span>URL ROC-AUC</span><strong>${state.overview.url_benchmark?.roc_auc ? state.overview.url_benchmark.roc_auc.toFixed(4) : "N/A"}</strong></div>
+      `;
+    }
+
+    // ---------- Screenshot Scanner ----------
+    function renderSamples() {
+      const grid = document.getElementById("samplesGrid");
+      grid.innerHTML = state.samples.map((s) => {
+        const isPhish = s.actual_label === "phishing";
+        return `
+          <div class="sample-item" data-id="${s.id}" title="${s.filename}">
+            <img src="${s.image_url}" alt="${s.filename}" loading="lazy" />
+            <div class="sample-tag">
+              <span class="badge ${isPhish ? "badge-phish" : "badge-legit"}">${isPhish ? "Phish" : "Legit"}</span>
+              <span style="color:var(--muted); overflow:hidden; text-overflow:ellipsis;">${s.brand !== "unknown" ? s.brand : "test"}</span>
+            </div>
+          </div>`;
+      }).join("");
+      grid.querySelectorAll(".sample-item").forEach((el) => el.addEventListener("click", () => selectSample(Number(el.dataset.id))));
+    }
+
+    function selectSample(id) {
+      const sample = state.samples.find((s) => s.id === id);
+      if (!sample) return;
+      state.selectedSampleId = id;
+      state.uploadedBase64 = null;
+      state.uploadedName = null;
+      document.querySelectorAll(".sample-item").forEach((el) => el.classList.toggle("selected", Number(el.dataset.id) === id));
+      const img = document.getElementById("previewImg");
+      img.src = sample.image_url;
+      img.style.display = "inline-block";
+      document.getElementById("previewCaption").innerHTML =
+        `Selected: <strong>${sample.filename}</strong> (Ground Truth: <span class="badge ${sample.actual_label === "phishing" ? "badge-phish" : "badge-legit"}">${sample.actual_label}</span>)`;
+      document.getElementById("analyzeBtn").disabled = false;
+      document.getElementById("predictionOutput").innerHTML = "";
+    }
+
+    const dropzone = document.getElementById("dropzone");
+    const fileInput = document.getElementById("fileInput");
+    dropzone.addEventListener("click", () => fileInput.click());
+    dropzone.addEventListener("dragover", (e) => { e.preventDefault(); dropzone.classList.add("dragover"); });
+    dropzone.addEventListener("dragleave", () => dropzone.classList.remove("dragover"));
+    dropzone.addEventListener("drop", (e) => {
+      e.preventDefault();
+      dropzone.classList.remove("dragover");
+      if (e.dataTransfer.files.length) handleFile(e.dataTransfer.files[0]);
+    });
+    fileInput.addEventListener("change", () => { if (fileInput.files.length) handleFile(fileInput.files[0]); });
+
+    function handleFile(file) {
+      const reader = new FileReader();
+      reader.onload = () => {
+        state.selectedSampleId = null;
+        state.uploadedBase64 = reader.result;
+        state.uploadedName = file.name;
+        document.querySelectorAll(".sample-item").forEach((el) => el.classList.remove("selected"));
+        const img = document.getElementById("previewImg");
+        img.src = reader.result;
+        img.style.display = "inline-block";
+        document.getElementById("previewCaption").innerHTML = `Uploaded Image: <strong>${file.name}</strong>`;
+        document.getElementById("analyzeBtn").disabled = false;
+        document.getElementById("predictionOutput").innerHTML = "";
+      };
+      reader.readAsDataURL(file);
+    }
+
+    document.getElementById("analyzeBtn").addEventListener("click", async () => {
+      const btn = document.getElementById("analyzeBtn");
+      const out = document.getElementById("predictionOutput");
+      btn.disabled = true;
+      btn.textContent = "Analyzing...";
+      out.innerHTML = `<div class="result-card">Running CNN inference &amp; saving to SQLite...</div>`;
+      try {
+        const res = await fetch("/api/predict", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            model: document.getElementById("modelSelect").value,
+            sample_id: state.selectedSampleId,
+            image_base64: state.uploadedBase64,
+            filename: state.uploadedName || "uploaded_screenshot.png",
+            notes: document.getElementById("scanNote").value.trim(),
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Prediction failed");
+        out.innerHTML = renderResultsCards(data.results, data.actual_label) +
+          `<div style="font-size:12px; color:#6ee7b7;">Saved as Screenshot Scan #${data.scan.id}</div>`;
+        loadScans();
+      } catch (err) {
+        out.innerHTML = `<div class="result-card" style="border-color:var(--red); color:#fca5a5;">Error: ${err.message}</div>`;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Analyze Screenshot";
+      }
+    });
+
+    // ---------- URL Scanner ----------
+    function renderUrlSamples() {
+      const list = document.getElementById("urlSamplesList");
+      list.innerHTML = state.urlSamples.map((u, idx) => {
+        const isPhish = u.actual_label === "phishing";
+        return `
+          <button type="button" class="url-chip" data-idx="${idx}">
+            <span class="url-chip-text">${u.url}</span>
+            <span class="badge ${isPhish ? "badge-phish" : "badge-legit"}">${isPhish ? "Phish" : "Legit"}</span>
+          </button>`;
+      }).join("");
+      list.querySelectorAll(".url-chip").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const item = state.urlSamples[Number(btn.dataset.idx)];
+          document.getElementById("urlInput").value = item.url;
+          runUrlScan(item.url, item.actual_label);
+        });
+      });
+    }
+
+    document.getElementById("urlScanForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      runUrlScan(document.getElementById("urlInput").value.trim(), null);
+    });
+
+    async function runUrlScan(url, actualLabel) {
+      const btn = document.getElementById("analyzeUrlBtn");
+      const out = document.getElementById("urlPredictionOutput");
+      btn.disabled = true;
+      btn.textContent = "Analyzing URL...";
+      out.innerHTML = `<div class="result-card">Analyzing URL features &amp; saving to SQLite...</div>`;
+      try {
+        const res = await fetch("/api/predict-url", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            url,
+            notes: document.getElementById("urlNote").value.trim(),
+            actual_label: actualLabel,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "URL scan failed");
+        out.innerHTML = renderResultsCards([data.result], data.actual_label) +
+          `<div style="font-size:12px; color:#6ee7b7;">Saved as URL Scan #${data.scan.id}</div>`;
+        loadScans();
+      } catch (err) {
+        out.innerHTML = `<div class="result-card" style="border-color:var(--red); color:#fca5a5;">Error: ${err.message}</div>`;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Analyze URL & Save";
+      }
+    }
+
+    function renderResultsCards(results, actual) {
+      return results.map((r) => {
+        const isPhish = r.prediction === "phishing";
+        const phishPct = (r.phishing_probability * 100).toFixed(1);
+        const legitPct = (r.legitimate_probability * 100).toFixed(1);
+        const barColor = isPhish ? "var(--red)" : "var(--green)";
+        const matchBadge = actual
+          ? actual === r.prediction
+            ? `<span class="badge badge-legit">Matches Ground Truth</span>`
+            : `<span class="badge badge-phish">Misclassified (Actual: ${actual})</span>`
+          : "";
+
+        const signalsHtml = Array.isArray(r.signals)
+          ? `<div class="signals-grid">${r.signals.map((sig) => `
+              <div class="signal-box">
+                <div class="sig-top">
+                  <span>${sig.name}</span>
+                  <span class="badge badge-${sig.status}">${sig.status}</span>
+                </div>
+                <strong>${sig.value}</strong>
+              </div>`).join("")}</div>`
+          : "";
+
+        return `
+          <div class="result-card">
+            <div class="result-top">
+              <div><strong>${r.display_name}</strong><div style="margin-top:2px;">${matchBadge}</div></div>
+              <span class="badge ${isPhish ? "badge-phish" : "badge-legit"}" style="font-size:12px; padding:4px 9px;">
+                ${r.prediction.toUpperCase()} (${(r.confidence * 100).toFixed(1)}%)
+              </span>
+            </div>
+            <div style="display:flex; justify-content:space-between; font-size:12px; color:var(--muted);">
+              <span>Legitimate: <strong style="color:var(--text)">${legitPct}%</strong></span>
+              <span>Phishing Risk: <strong style="color:var(--text)">${phishPct}%</strong></span>
+            </div>
+            <div class="prob-bar-bg"><div class="prob-bar-fill" style="width:${phishPct}%; background:${barColor};"></div></div>
+            <div class="stats-mini">
+              <span>Latency: <strong>${r.latency_ms} ms</strong></span>
+              <span>Model Size: <strong>${r.disk_mb} MB</strong></span>
+            </div>
+            ${signalsHtml}
+          </div>`;
+      }).join("");
+    }
+
+    // ---------- Scan History & Vault ----------
+    async function loadScans() {
+      const q = encodeURIComponent(document.getElementById("historySearch").value.trim());
+      const pred = document.getElementById("historyPredFilter").value;
+      const scanType = document.getElementById("historyTypeFilter").value;
+      const scope = state.user?.role === "admin" ? document.getElementById("historyScope").value : "mine";
+      const uidParam = state.filterUserId ? `&user_id=${state.filterUserId}` : "";
+      const res = await fetch(`/api/scans?scope=${scope}&prediction=${pred}&scan_type=${scanType}&q=${q}${uidParam}`);
+      if (!res.ok) return;
+      state.scans = (await res.json()).scans || [];
+      renderHistoryTable();
+    }
+
+    function renderHistoryTable() {
+      const tbody = document.getElementById("historyTableBody");
+      if (!state.scans.length) {
+        tbody.innerHTML = `<tr><td colspan="10" style="color:var(--muted); text-align:center; padding:24px;">No scan entries found yet. Run a Screenshot or URL scan in Threat Scanner!</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = state.scans.map((s) => {
+        const isPhish = s.primary_prediction === "phishing";
+        const isUrl = s.scan_type === "url";
+        const previewCell = s.image_url
+          ? `<img class="thumb-sm" src="${s.image_url}" alt="${s.filename}" onclick="inspectScan(${s.id})" />`
+          : `<span class="badge badge-url" style="cursor:pointer;" onclick="inspectScan(${s.id})">URL Scan</span>`;
+        const targetLabel = isUrl ? (s.target_url || s.filename) : s.filename;
+        return `
+          <tr>
+            <td>${previewCell}</td>
+            <td>#${s.id}</td>
+            <td><span class="badge ${isUrl ? "badge-url" : "badge-tl"}">${s.scan_type}</span></td>
+            <td><strong>${s.username}</strong></td>
+            <td style="max-width:240px; overflow:hidden; text-overflow:ellipsis;">
+              <div title="${targetLabel}">${targetLabel}</div>
+              ${s.notes ? `<div style="font-size:11px; color:var(--muted);">${s.notes}</div>` : ""}
+            </td>
+            <td><span class="badge ${isPhish ? "badge-phish" : "badge-legit"}">${s.primary_prediction}</span></td>
+            <td>${(s.phishing_probability * 100).toFixed(1)}%</td>
+            <td>${s.latency_ms} ms</td>
+            <td style="color:var(--muted); font-size:12px;">${s.created_at}</td>
+            <td>
+              <button class="btn-ghost" onclick="inspectScan(${s.id})">Inspect</button>
+              <button class="btn-danger" onclick="deleteScan(${s.id})">Delete</button>
+            </td>
+          </tr>`;
+      }).join("");
+    }
+
+    window.inspectScan = (id) => {
+      const scan = state.scans.find((s) => s.id === id);
+      if (!scan) return;
+      document.getElementById("modalTitle").textContent = `Scan #${scan.id} — ${scan.scan_type.toUpperCase()}`;
+      const modalImg = document.getElementById("modalImg");
+      if (scan.image_url) {
+        modalImg.src = scan.image_url;
+        modalImg.style.display = "block";
+      } else {
+        modalImg.style.display = "none";
+      }
+      document.getElementById("modalMeta").innerHTML =
+        `User: <strong>${scan.username}</strong> • Target: <strong>${scan.target_url || scan.filename}</strong> • Time: <strong>${scan.created_at}</strong>` +
+        (scan.notes ? `<br/>Note: <strong>${scan.notes}</strong>` : "");
+      document.getElementById("modalResults").innerHTML = renderResultsCards(scan.results, scan.actual_label);
+      document.getElementById("scanModal").classList.add("open");
+    };
+    document.getElementById("closeModalBtn").addEventListener("click", () => {
+      document.getElementById("scanModal").classList.remove("open");
+    });
+
+    window.deleteScan = async (id) => {
+      const res = await fetch(`/api/scans/${id}`, { method: "DELETE" });
+      if (res.ok) loadScans();
+    };
+
+    document.getElementById("refreshHistoryBtn").addEventListener("click", () => { state.filterUserId = null; loadScans(); });
+    document.getElementById("historyTypeFilter").addEventListener("change", loadScans);
+    document.getElementById("historyPredFilter").addEventListener("change", loadScans);
+    document.getElementById("historyScope").addEventListener("change", () => { state.filterUserId = null; loadScans(); });
+    document.getElementById("historySearch").addEventListener("input", loadScans);
+
+    // ---------- User Management ----------
+    async function loadUsers() {
+      const res = await fetch("/api/admin/users");
+      if (!res.ok) return;
+      const users = (await res.json()).users || [];
+      document.getElementById("usersTableBody").innerHTML = users.map((u) => {
+        const isSelf = u.id === state.user.id;
+        const nextRole = u.role === "admin" ? "analyst" : "admin";
+        return `
+          <tr>
+            <td>#${u.id}</td>
+            <td><strong>${u.username}</strong> ${isSelf ? '<span style="color:var(--muted);font-size:11px;">(you)</span>' : ""}</td>
+            <td style="color:var(--muted);">${u.email || "-"}</td>
+            <td><span class="badge ${u.role === "admin" ? "badge-tl" : "badge-scratch"}">${u.role}</span></td>
+            <td>${u.total_scans}</td>
+            <td>${u.phishing_count}</td>
+            <td>
+              <button class="btn-ghost" onclick="viewUserScans(${u.id})">Scans</button>
+              ${!isSelf ? `<button class="btn-ghost" onclick="toggleRole(${u.id}, '${nextRole}')">Make ${nextRole}</button>` : ""}
+              ${!isSelf ? `<button class="btn-danger" onclick="deleteUser(${u.id})">Delete</button>` : ""}
+            </td>
+          </tr>`;
+      }).join("");
+    }
+
+    window.viewUserScans = (uid) => {
+      state.filterUserId = uid;
+      document.getElementById("historyScope").value = "all";
+      switchTab("history");
+    };
+    window.toggleRole = async (uid, role) => {
+      const res = await fetch(`/api/admin/users/${uid}/role`, {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ role }),
+      });
+      if (res.ok) loadUsers();
+    };
+    window.deleteUser = async (uid) => {
+      const res = await fetch(`/api/admin/users/${uid}`, { method: "DELETE" });
+      if (res.ok) loadUsers();
+    };
+    document.getElementById("createUserForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const errBox = document.getElementById("createUserError");
+      errBox.style.display = "none";
+      const res = await fetch("/api/admin/users", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          username: document.getElementById("newUsername").value.trim(),
+          email: document.getElementById("newEmail").value.trim(),
+          password: document.getElementById("newPassword").value,
+          role: document.getElementById("newRole").value,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        errBox.textContent = data.error || "Failed to create user.";
+        errBox.style.display = "block";
+        return;
+      }
+      e.target.reset();
+      loadUsers();
+    });
+
+    // ---------- Benchmarks ----------
+    function renderBenchmark() {
+      const results = (state.overview.benchmark && state.overview.benchmark.results) || [];
+      if (results.length) {
+        const best = [...results].sort((a, b) => b.f1 - a.f1)[0];
+        const scratch = results.find((r) => r.model === "scratch_cnn");
+        const fastest = [...results].sort((a, b) => a.latency_mean_ms - b.latency_mean_ms)[0];
+        const f1Gain = scratch ? ((best.f1 - scratch.f1) * 100).toFixed(2) : "0.00";
+
+        document.getElementById("kpiGrid").innerHTML = `
+          <div class="kpi"><div class="kpi-label">Best Vision Accuracy</div><div class="kpi-val">${(best.accuracy * 100).toFixed(2)}%</div><div class="kpi-note">${best.model}</div></div>
+          <div class="kpi"><div class="kpi-label">Best Vision F1</div><div class="kpi-val">${best.f1.toFixed(4)}</div><div class="kpi-note">+${f1Gain}% vs ScratchCNN</div></div>
+          <div class="kpi"><div class="kpi-label">URL Model ROC-AUC</div><div class="kpi-val">${state.overview.url_benchmark?.roc_auc ? state.overview.url_benchmark.roc_auc.toFixed(4) : "N/A"}</div><div class="kpi-note">Accuracy: ${state.overview.url_benchmark?.accuracy ? (state.overview.url_benchmark.accuracy * 100).toFixed(2) + "%" : "N/A"}</div></div>
+          <div class="kpi"><div class="kpi-label">Fastest Vision Latency</div><div class="kpi-val">${fastest.latency_mean_ms} ms</div><div class="kpi-note">${fastest.model}</div></div>
+        `;
+
+        document.getElementById("benchmarkTableBody").innerHTML = results.map((r) => {
+          const isBest = r.model === best.model;
+          const isTL = r.paradigm === "Transfer Learning";
+          const timeText = r.train_time_sec > 3600
+            ? `${r.train_time_sec} s <span title="Includes OS sleep during epoch 6" style="color:var(--amber); cursor:help;">*</span>`
+            : `${r.train_time_sec} s`;
+          return `
+            <tr class="${isBest ? "highlight-row" : ""}">
+              <td><strong>${r.model}</strong> ${isBest ? "★" : ""}</td>
+              <td><span class="badge ${isTL ? "badge-tl" : "badge-scratch"}">${r.paradigm}</span></td>
+              <td>${(r.accuracy * 100).toFixed(2)}%</td>
+              <td>${(r.precision * 100).toFixed(2)}%</td>
+              <td>${(r.recall * 100).toFixed(2)}%</td>
+              <td><strong>${r.f1.toFixed(4)}</strong></td>
+              <td>${r.roc_auc.toFixed(4)}</td>
+              <td>${r.pr_auc.toFixed(4)}</td>
+              <td>${timeText}</td>
+              <td>${r.disk_size_mb} MB</td>
+              <td>${r.latency_mean_ms} ms</td>
+              <td>${r.throughput_img_per_sec} img/s</td>
+            </tr>`;
+        }).join("");
+      }
+
+      const ub = state.overview.url_benchmark;
+      if (ub && ub.model) {
+        document.getElementById("urlBenchmarkCard").style.display = "block";
+        document.getElementById("urlBenchmarkBody").innerHTML = `
+          <tr class="highlight-row">
+            <td><strong>${ub.model}</strong></td>
+            <td>${ub.train_samples} / ${ub.test_samples}</td>
+            <td>${(ub.accuracy * 100).toFixed(2)}%</td>
+            <td>${(ub.precision * 100).toFixed(2)}%</td>
+            <td>${(ub.recall * 100).toFixed(2)}%</td>
+            <td><strong>${ub.f1.toFixed(4)}</strong></td>
+            <td>${ub.roc_auc.toFixed(4)}</td>
+            <td>${ub.pr_auc.toFixed(4)}</td>
+            <td>${ub.train_time_sec} s</td>
+            <td>${ub.disk_size_mb} MB</td>
+          </tr>`;
+      }
+
+      const plots = state.overview.plots || [];
+      document.getElementById("plotsGrid").innerHTML = plots.map((p) => `
+        <div class="card plot-card">
+          <div class="card-title">${p.title}</div>
+          <div class="card-sub">${p.description}</div>
+          <img src="${p.url}" alt="${p.title}" loading="lazy" />
+        </div>`).join("");
+    }
+
+    boot();
+  </script>
+</body>
+</html>
